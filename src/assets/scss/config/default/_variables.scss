@@ -1,0 +1,18 @@
+// 
+// Variables
+//
+
+@import "variables-default"; // 1. Default
+@import "variables-dark";    // 2. Dark Mode
+@import "variables-custom";  // 3. Custom Variable
+@import "theme-mode";        // 4. Mode
+@import "fonts";             // 5. Font
+
+// Two Column Layout
+$twocolumn-sidebar-iconview-width: 70px;
+$twocolumn-sidebar-width: 220px;
+$twocolumn-sidebar-iconview-size: 24px;
+$twocolumn-iconview-bg: $menu-bg;
+$twocolumn-iconview-item-color: $menu-item-color;
+$twocolumn-iconview-item-active-color: $menu-item-active-color;
+$twocolumn-iconview-icon-active-bg: $menu-item-active-bg;

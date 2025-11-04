@@ -1,0 +1,318 @@
+// RTL Styles
+[dir="rtl"] {
+  // Layout Vertical
+  .app-menu {
+    left: auto;
+    right: 0;
+    border-right: none;
+    border-left: $card-border-width solid $card-border-color;
+  }
+
+  .content-page {
+    margin-left: 0;
+    margin-right: $leftbar-width;
+  }
+
+  // Logo box
+  .logo-box {
+    text-align: right;
+  }
+
+  // Menu items
+  .menu {
+    .menu-link {
+      > .menu-icon + .menu-text {
+        padding-left: 0;
+        padding-right: calc($menu-item-icon-size + $menu-link-item-gap);
+      }
+
+      > .menu-arrow {
+        margin-left: 0;
+        margin-right: auto;
+        transform: rotate(180deg);
+
+        &:before {
+          content: "\f0141";
+        }
+      }
+
+      &[aria-expanded="true"] {
+        > .menu-arrow {
+          transform: rotate(270deg);
+        }
+      }
+    }
+
+    .menu-item {
+      .sub-menu {
+        .menu-link .menu-text {
+          padding-left: 0;
+          padding-right: calc($menu-link-item-gap * 1.25);
+        }
+      }
+    }
+  }
+
+  // Topbar
+  .navbar-custom {
+    .topbar {
+      .nav-link {
+        .badge {
+          left: 0;
+          right: auto;
+        }
+      }
+    }
+  }
+
+  // Footer
+  .footer {
+    right: auto;
+    left: 0;
+  }
+
+  // Page header
+  .page-title-box {
+    .page-title-right {
+      float: left;
+    }
+
+    .breadcrumb {
+      .breadcrumb-item {
+        + .breadcrumb-item {
+          padding-left: 0;
+          padding-right: 0.5rem;
+
+          &::before {
+            float: right;
+            padding-left: 0.5rem;
+            padding-right: 0;
+          }
+        }
+      }
+    }
+  }
+
+  // Horizontal layout
+  &[data-layout="horizontal"] {
+    .app-menu {
+      .menu {
+        > .menu-item {
+          &:first-of-type {
+            > .menu-link {
+              padding-left: $menu-item-gap;
+              padding-right: 0;
+            }
+          }
+
+          .menu-link {
+            .menu-arrow {
+              transform: rotate(180deg);
+            }
+          }
+
+          &:hover {
+            .menu-arrow {
+              transform: rotate(0deg);
+            }
+
+            > .collapse,
+            > .collapsing {
+              left: auto;
+              right: 0;
+            }
+          }
+
+          &.menuitem-active {
+            > .menu-link {
+              &:not(.collapsed) {
+                > .menu-arrow {
+                  transform: rotate(180deg);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Two Column Layout
+  &[data-layout="two-column"] {
+    .left-side-menu {
+      direction: rtl;
+    }
+
+    .sidebar-icon-menu {
+      right: 0;
+      left: auto;
+      border-right: $card-border-width solid $card-border-color;
+      border-left: none;
+    }
+
+    .app-menu {
+      margin-left: 0;
+      margin-right: $twocolumn-sidebar-iconview-width;
+      border-left: none;
+      border-right: 1px solid $twocolumn-iconview-icon-active-bg;
+    }
+  }
+
+  // Right sidebar
+  .right-bar {
+    left: 0;
+    right: auto;
+    transform: translateX(-100%);
+
+    &.show {
+      transform: translateX(0);
+    }
+  }
+
+  // Form controls
+  .form-check {
+    padding-left: 0;
+    padding-right: 1.5em;
+
+    .form-check-input {
+      float: right;
+      margin-left: 0;
+      margin-right: -1.5em;
+    }
+  }
+
+  // Dropdowns
+  .dropdown-menu {
+    text-align: right;
+  }
+
+  // Buttons
+  .btn-group {
+    > .btn:not(:first-child),
+    > .btn-group:not(:first-child) {
+      margin-left: 0;
+      margin-right: -1px;
+    }
+  }
+
+  // Utilities
+  .ms-0 { margin-right: 0 !important; margin-left: auto !important; }
+  .ms-1 { margin-right: 0.25rem !important; margin-left: auto !important; }
+  .ms-2 { margin-right: 0.5rem !important; margin-left: auto !important; }
+  .ms-3 { margin-right: 1rem !important; margin-left: auto !important; }
+  .ms-auto { margin-right: auto !important; margin-left: 0 !important; }
+
+  .me-0 { margin-left: 0 !important; margin-right: auto !important; }
+  .me-1 { margin-left: 0.25rem !important; margin-right: auto !important; }
+  .me-2 { margin-left: 0.5rem !important; margin-right: auto !important; }
+  .me-3 { margin-left: 1rem !important; margin-right: auto !important; }
+  .me-auto { margin-left: auto !important; margin-right: 0 !important; }
+
+  .ps-0 { padding-right: 0 !important; padding-left: auto !important; }
+  .ps-1 { padding-right: 0.25rem !important; padding-left: auto !important; }
+  .ps-2 { padding-right: 0.5rem !important; padding-left: auto !important; }
+  .ps-3 { padding-right: 1rem !important; padding-left: auto !important; }
+
+  .pe-0 { padding-left: 0 !important; padding-right: auto !important; }
+  .pe-1 { padding-left: 0.25rem !important; padding-right: auto !important; }
+  .pe-2 { padding-left: 0.5rem !important; padding-right: auto !important; }
+  .pe-3 { padding-left: 1rem !important; padding-right: auto !important; }
+
+  .text-start { text-align: right !important; }
+  .text-end { text-align: left !important; }
+
+  // Float
+  .float-start { float: right !important; }
+  .float-end { float: left !important; }
+}
+
+// Animation for RTL
+[dir="rtl"] .app-menu,
+[dir="rtl"] .content-page {
+  transition: all 0.3s ease;
+}
+
+
+[dir="rtl"] {
+  // Right sidebar specific RTL fixes
+  .right-bar {
+    left: 0;
+    right: auto;
+    transform: translateX(-100%);
+    
+    &.show {
+      transform: translateX(0);
+    }
+  }
+
+  // Animation pour l'ouverture/fermeture de la right sidebar
+  .right-bar-animated {
+    transition: transform 0.3s ease;
+  }
+
+  // Si votre right sidebar utilise une classe différente, ajustez ici
+  .offcanvas-end {
+    left: 0;
+    right: auto;
+    transform: translateX(-100%);
+    
+    &.show {
+      transform: translateX(0);
+    }
+  }
+
+  // Correction pour le bouton de fermeture dans la right sidebar
+  .right-bar {
+    .btn-close {
+      margin-left: 0;
+      margin-right: auto;
+      float: left;
+    }
+  }
+
+  // Si vous avez un toggle button pour la right sidebar
+  .right-bar-toggle {
+    margin-left: 0;
+    margin-right: 10px;
+  }
+}
+
+
+[dir="rtl"] {
+  // Utilities supplémentaires pour RTL
+  .text-start {
+    text-align: right !important;
+  }
+  
+  .text-end {
+    text-align: left !important;
+  }
+  
+  .float-start {
+    float: right !important;
+  }
+  
+  .float-end {
+    float: left !important;
+  }
+  
+  // Correction des dropdowns
+  .dropdown-menu {
+    text-align: right;
+    
+    .dropdown-item {
+      text-align: right;
+    }
+  }
+  
+  // Correction des badges
+  .badge {
+    &.float-end {
+      float: left !important;
+    }
+    
+    &.float-start {
+      float: right !important;
+    }
+  }
+}
