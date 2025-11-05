@@ -1,206 +1,156 @@
 // helpers/AuthContext.tsx
-import React, { createContext, useState, useContext, useEffect, ReactNode } from 'react';
-import { APICore, setAuthorization } from './api/apiCore';
+import React, { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { setAuthorization } from "./api/apiCore";
 
 interface User {
-  id: number;
-  username: string;
-  email: string;
-  email_verified_at: string | null;
-  wilaya: string;
-  role: string;
-  created_at: string;
-  updated_at: string;
+  id?: number;
+  username?: string;
+  email?: string;
   token: string;
-  lastName: string;
-  firstName: string;
+  [k: string]: any;
 }
 
 interface AuthContextType {
-  // États d'authentification de base
   auth: User | null;
-  loading: boolean;
-  error: string | null;
-  userLoggedIn: boolean;
-  
-  // États pour l'inscription et réinitialisation
-  userSignUp: boolean;
-  passwordReset: boolean;
-  resetPasswordSuccess: { message: string } | null;
-  
-  // Fonctions d'authentification
-  login: (username: string, password: string) => Promise<void>;
+  isLoading: boolean;
+  login: (user: User) => void;
   logout: () => void;
-  clearError: () => void;
-  
-  // Nouvelles fonctions pour l'inscription et réinitialisation
-  signupUser: (fullname: string, email: string, password: string) => Promise<void>;
-  forgotPassword: (username: string) => Promise<void>;
-  resetAuth: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
 export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used within an AuthProvider");
+  return ctx;
 };
 
-interface AuthProviderProps {
-  children: ReactNode;
-}
+const AUTH_SESSION_KEY = "pcc_user";
+const AUTH_BOOT_KEY = "pcc_user_bootstrap"; // bootstrap temporaire pour nouveaux onglets
+const BOOT_TTL_MS = 1000 * 10; // 10s suffisent pour l’ouverture d’un nouvel onglet
 
-export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
+export const AuthProvider: React.FC<{children: ReactNode}> = ({ children }) => {
   const [auth, setAuth] = useState<User | null>(null);
-  const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-  const [userSignUp, setUserSignUp] = useState<boolean>(false);
-  const [passwordReset, setPasswordReset] = useState<boolean>(false);
-  const [resetPasswordSuccess, setResetPasswordSuccess] = useState<{ message: string } | null>(null);
-  
-  const api = new APICore();
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Calculer userLoggedIn basé sur l'état auth
-  const userLoggedIn = !!auth;
+  // BroadcastChannel (si dispo)
+  const channel = typeof window !== "undefined" && "BroadcastChannel" in window
+    ? new BroadcastChannel("auth_channel")
+    : null;
 
-  // Vérifier l'authentification au chargement
-  useEffect(() => {
-    const user = api.getLoggedInUser();
-    if (user) {
-      setAuth(user);
+  // Déplace le bootstrap localStorage -> sessionStorage si valide
+  const tryBootstrap = (): User | null => {
+    try {
+      const raw = localStorage.getItem(AUTH_BOOT_KEY);
+      if (!raw) return null;
+      const { user, exp } = JSON.parse(raw);
+      if (!user || !exp || Date.now() > exp) {
+        localStorage.removeItem(AUTH_BOOT_KEY);
+        return null;
+      }
+      // déplacer vers sessionStorage puis supprimer le bootstrap
+      sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(user));
+      localStorage.removeItem(AUTH_BOOT_KEY);
+      return user as User;
+    } catch {
+      localStorage.removeItem(AUTH_BOOT_KEY);
+      return null;
     }
+  };
+
+  const loadUser = () => {
+    const saved = sessionStorage.getItem(AUTH_SESSION_KEY);
+    if (saved) {
+      try {
+        const user = JSON.parse(saved) as User;
+        setAuth(user);
+        setAuthorization(user.token);
+        return;
+      } catch {
+        sessionStorage.removeItem(AUTH_SESSION_KEY);
+      }
+    }
+    // pas en session -> tenter bootstrap
+    const bootUser = tryBootstrap();
+    if (bootUser) {
+      setAuth(bootUser);
+      setAuthorization(bootUser.token);
+    }
+  };
+
+  useEffect(() => {
+    loadUser();
+    setIsLoading(false);
+
+    // Handshake via BroadcastChannel
+    if (channel) {
+      channel.onmessage = (e) => {
+        const { type, user } = e.data || {};
+        if (type === "auth:request") {
+          // un autre onglet demande l'état
+          if (auth?.token) {
+            channel.postMessage({ type: "auth:state", user: auth });
+          }
+        }
+        if (type === "auth:state" && !auth?.token && user?.token) {
+          // on reçoit l'état d’un autre onglet
+          sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(user));
+          setAuth(user);
+          setAuthorization(user.token);
+        }
+        if (type === "auth:login" && user?.token) {
+          sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(user));
+          setAuth(user);
+          setAuthorization(user.token);
+        }
+        if (type === "auth:logout") {
+          sessionStorage.removeItem(AUTH_SESSION_KEY);
+          setAuth(null);
+          setAuthorization(null);
+        }
+      };
+
+      // À l’ouverture, demander l’état aux autres onglets (au cas où bootstrap est absent)
+      channel.postMessage({ type: "auth:request" });
+    }
+
+    return () => {
+      channel?.close();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const login = async (username: string, password: string) => {
-    setLoading(true);
-    setError(null);
-    
-    try {
-      const response = await api.create('/login/', { username, password });
-      
-      if (response.data && response.data.user) {
-        const userData = response.data.user;
-        api.setLoggedInUser(userData);
-        setAuthorization(userData.token);
-        setAuth(userData);
-      } else {
-        throw new Error('Invalid response format');
+  const login = (user: User) => {
+    // 1) session courante
+    sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(user));
+    setAuth(user);
+    setAuthorization(user.token);
+
+    // 2) bootstrap ultra court pour nouveaux onglets ouverts juste après
+    localStorage.setItem(
+      AUTH_BOOT_KEY,
+      JSON.stringify({ user, exp: Date.now() + BOOT_TTL_MS })
+    );
+
+    // 3) notifier autres onglets
+    channel?.postMessage({ type: "auth:login", user });
+    // cleanup du bootstrap après un petit délai (pas obligatoire mais propre)
+    setTimeout(() => {
+      if (localStorage.getItem(AUTH_BOOT_KEY)) {
+        localStorage.removeItem(AUTH_BOOT_KEY);
       }
-    } catch (err: any) {
-      setError(err.message || 'Login failed');
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const signupUser = async (fullname: string, email: string, password: string) => {
-    setLoading(true);
-    setError(null);
-    setUserSignUp(false);
-    
-    try {
-      // Simulation d'inscription - à adapter avec votre API
-      console.log('Registration attempt:', { fullname, email, password });
-      
-      // Simuler un délai de réseau
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // Pour l'instant, on simule une inscription réussie
-      // Dans une vraie application, vous appelleriez votre API :
-      // const response = await api.create('/register/', { fullname, email, password });
-      
-      setUserSignUp(true);
-      
-      // Simulation de réponse réussie
-      // if (response.data && response.data.success) {
-      //   setUserSignUp(true);
-      // } else {
-      //   throw new Error(response.data?.message || 'Registration failed');
-      // }
-    } catch (err: any) {
-      setError(err.message || 'Registration failed');
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const forgotPassword = async (username: string) => {
-    setLoading(true);
-    setError(null);
-    setPasswordReset(false);
-    setResetPasswordSuccess(null);
-    
-    try {
-      // Simulation de réinitialisation - à adapter avec votre API
-      console.log('Password reset attempt for:', username);
-      
-      // Simuler un délai de réseau
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      // Pour l'instant, on simule une réinitialisation réussie
-      // Dans une vraie application, vous appelleriez votre API :
-      // const response = await api.create('/forgot-password/', { username });
-      
-      setResetPasswordSuccess({ 
-        message: 'Password reset instructions have been sent to your email.' 
-      });
-      setPasswordReset(true);
-      
-      // Simulation de réponse réussie
-      // if (response.data && response.data.success) {
-      //   setResetPasswordSuccess({ message: response.data.message });
-      //   setPasswordReset(true);
-      // } else {
-      //   throw new Error(response.data?.message || 'Password reset failed');
-      // }
-    } catch (err: any) {
-      setError(err.message || 'Password reset failed');
-      throw err;
-    } finally {
-      setLoading(false);
-    }
+    }, BOOT_TTL_MS + 200);
   };
 
   const logout = () => {
-    api.setLoggedInUser(null);
-    setAuthorization(null);
+    sessionStorage.removeItem(AUTH_SESSION_KEY);
+    localStorage.removeItem(AUTH_BOOT_KEY);
     setAuth(null);
-  };
-
-  const clearError = () => {
-    setError(null);
-  };
-
-  const resetAuth = () => {
-    setError(null);
-    setUserSignUp(false);
-    setPasswordReset(false);
-    setResetPasswordSuccess(null);
-  };
-
-  const value: AuthContextType = {
-    auth,
-    loading,
-    error,
-    userLoggedIn,
-    userSignUp,
-    passwordReset,
-    resetPasswordSuccess,
-    login,
-    logout,
-    clearError,
-    signupUser,
-    forgotPassword,
-    resetAuth,
+    setAuthorization(null);
+    channel?.postMessage({ type: "auth:logout" });
   };
 
   return (
-    <AuthContext.Provider value={value}>
+    <AuthContext.Provider value={{ auth, isLoading, login, logout }}>
       {children}
     </AuthContext.Provider>
   );

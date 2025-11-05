@@ -1,5 +1,5 @@
 // pages/auth/Register.tsx
-import React, { useEffect } from "react";
+import React, { useState } from "react";
 import { Navigate, Link } from "react-router-dom";
 import { Button, Alert, Row, Col } from "react-bootstrap";
 import { useTranslation } from "react-i18next";
@@ -7,13 +7,10 @@ import * as yup from "yup";
 import { yupResolver } from "@hookform/resolvers/yup";
 import classNames from "classnames";
 
-// Utiliser le contexte au lieu de Redux
-import { useAuth } from "../../helpers/AuthContext";
-
 // components
 import { VerticalForm, FormInput } from "../../components/";
-
 import AuthLayout from "./AuthLayout";
+import { APICore } from "../../helpers/api/apiCore";
 
 interface UserData {
   fullname: string;
@@ -85,11 +82,11 @@ const SocialLinks = () => {
 
 const Register = () => {
   const { t } = useTranslation();
-  const { resetAuth, signupUser, loading, userSignUp, error } = useAuth();
-
-  useEffect(() => {
-    resetAuth();
-  }, [resetAuth]);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+  const [registered, setRegistered] = useState<boolean>(false);
+  
+  const api = new APICore();
 
   /*
    * form validation schema
@@ -108,13 +105,33 @@ const Register = () => {
   /*
    * handle form submission
    */
-  const onSubmit = (formData: UserData) => {
-    signupUser(formData["fullname"], formData["email"], formData["password"]);
+  const onSubmit = async (formData: UserData) => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      // Appel API pour l'inscription
+      const response = await api.create('/register/', {
+        fullname: formData.fullname,
+        email: formData.email,
+        password: formData.password
+      });
+      
+      if (response.data && response.data.success) {
+        setRegistered(true);
+      } else {
+        throw new Error(response.data?.message || 'Registration failed');
+      }
+    } catch (err: any) {
+      setError(err.message || 'Registration failed');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <>
-      {userSignUp && <Navigate to={"/auth/confirm"} replace />}
+      {registered && <Navigate to={"/auth/confirm"} replace />}
 
       <AuthLayout
         helpText={t(
@@ -163,7 +180,7 @@ const Register = () => {
 
           <div className="text-center d-grid">
             <Button variant="success" type="submit" disabled={loading}>
-              {t("Sign Up")}
+              {loading ? t("Registering...") : t("Sign Up")}
             </Button>
           </div>
         </VerticalForm>

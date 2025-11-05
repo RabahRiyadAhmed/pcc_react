@@ -87,3 +87,13 @@ File: Main Css File
 @import "../../custom/plugins/mapeal-maps";
 @import "../../custom/plugins/datepicker";
 @import "../../custom/plugins/dragula";
+
+body.rtl {
+  direction: rtl;
+  text-align: right;
+}
+
+body.ltr {
+  direction: ltr;
+  text-align: left;
+}

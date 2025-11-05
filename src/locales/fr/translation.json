@@ -27,5 +27,6 @@
     "Please enter Username": "Veuillez saisir votre nom d'utilisateur",
     "Please enter Password": "Veuillez saisir votre mot de passe",
     "Enter your Username":"Entrez votre nom d'utilisateur",
-    "Enter your password":"Entrez votre mot de passe"
+    "Enter your password":"Entrez votre mot de passe",
+    "Please wait while the page loads...":"Veuillez patienter pendant le chargement de la page..."
 }

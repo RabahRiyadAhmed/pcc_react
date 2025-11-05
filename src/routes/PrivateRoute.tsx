@@ -1,45 +1,25 @@
-import React from "react";
-import { Route, Navigate, RouteProps } from "react-router-dom";
+import React, { ReactNode } from "react";
+import { Route, Navigate } from "react-router-dom";
 
-import { APICore } from "../helpers/api/apiCore";
+import { useAuth } from "../helpers/AuthContext";
+interface PrivateRouteProps {
+  children: ReactNode; // Les enfants à rendre si l'utilisateur est authentifié
+}
+const PrivateRoute: React.FC<PrivateRouteProps> = ({ children }) => {
+ const { auth, isLoading } = useAuth(); 
 
-/**
- * Private Route forces the authorization before the route can be accessed
- * @param {*} param0
- * @returns
- */
-const PrivateRoute = ({ component: Component, roles, ...rest }: any) => {
-  const api = new APICore();
+  // Si auth est null, afficher un indicateur de chargement
+  if (isLoading) {
+    return <div>Loading...</div>;
+  }
 
-  return (
-    <Route
-      {...rest}
-      render={(props: RouteProps) => {
-        if (api.isUserAuthenticated() === false) {
-          // not logged in so redirect to login page with the return url
-          return (
-            <Navigate
-              // state={from: props['path']}
-              to={{
-                pathname: "/auth/login",
-                // state: { from: props['path'] },
-              }}
-            />
-          );
-        }
+  // Si l'utilisateur est authentifié, afficher la page demandée
+  if (auth?.token) {
+    return <>{children}</>;
+  }
 
-        const loggedInUser = api.getLoggedInUser();
-
-        // check if route is restricted by role
-        if (roles && roles.indexOf(loggedInUser.role) === -1) {
-          // role not authorised so redirect to login page
-          return <Navigate to={{ pathname: "/" }} />;
-        }
-        // authorised so return component
-        return <Component {...props} />;
-      }}
-    />
-  );
+  // Si l'utilisateur n'est pas authentifié, rediriger vers la page de login
+  return <Navigate to="/auth/login" />;
 };
 
 export default PrivateRoute;

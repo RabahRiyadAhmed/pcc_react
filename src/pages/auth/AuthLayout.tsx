@@ -1,7 +1,9 @@
 import React, { useEffect } from "react";
-import { Container, Row, Col, Card } from "react-bootstrap";
+import { Container, Row, Col, Card ,Button } from "react-bootstrap";
 import { Link } from "react-router-dom";
-
+import { useLayout } from "../../helpers/LayoutContext";
+import { LayoutColor } from "../../constants/layout";
+import LanguageDropdown from "../../components/LanguageDropdown";
 import LogoDark from "../../assets/images/simple-logo.png";
 import LogoLight from "../../assets/images/simple-logo.png";
 
@@ -33,7 +35,15 @@ const AuthLayout = ({
         );
     };
   }, []);
-
+ const { layout, changeLayoutColor } = useLayout();
+  const isDarkMode = layout.layoutColor === LayoutColor.LAYOUT_COLOR_DARK ;
+ const toggleTheme = () => {
+    changeLayoutColor(
+      isDarkMode
+        ? LayoutColor.LAYOUT_COLOR_LIGHT
+        : LayoutColor.LAYOUT_COLOR_DARK
+    );
+  };
   return (
     <>
       <div className="account-pages mt-5 mb-5">
@@ -43,16 +53,26 @@ const AuthLayout = ({
               <Card className="bg-pattern">
                 <Card.Body className="p-4">
                   <div className="text-center w-75 m-auto">
+                     <div className="d-flex justify-content-between align-items-center mb-3">
+                  <LanguageDropdown />
+                  <Button
+                    variant={isDarkMode ? "outline-light" : "outline-dark"}
+                    size="sm"
+                    onClick={toggleTheme}
+                  >
+                    {isDarkMode ? "☀️" : "🌙"}
+                  </Button>
+                </div>
                     <div className="auth-brand">
                       <Link to="/" className="logo logo-dark text-center">
                         <span className="logo-lg">
-                          <img src={LogoDark} alt="" height="250" />
+                          <img src={LogoDark} alt="" height="200" />
                         </span>
                       </Link>
 
                       <Link to="/" className="logo logo-light text-center">
                         <span className="logo-lg">
-                          <img src={LogoLight} alt="" height="250" />
+                          <img src={LogoLight} alt="" height="200" />
                         </span>
                       </Link>
                     </div>

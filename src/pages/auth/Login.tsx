@@ -12,7 +12,7 @@ import Spinner from "../../components/Spinner";
 import { VerticalForm, FormInput } from "../../components/";
 import AuthLayout from "./AuthLayout";
 import { useAuth } from "../../helpers/AuthContext";
-import { APICore, setAuthorization } from '../../helpers/api/apiCore';
+import { APICore } from '../../helpers/api/apiCore';
   const api = new APICore();
 interface UserData {
   username: string;
@@ -36,9 +36,9 @@ const BottomLink = () => {
 
 const Login = () => {
   const { t } = useTranslation();
-  const { auth, error, resetAuth,login, clearError } = useAuth();
-  const [loginError, setLoginError] = useState<string | null>(null);
-const [loading, setLoading] = useState<boolean>(false);
+  const { auth,  login } = useAuth();
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
   const location = useLocation();
   const redirectUrl = location?.search?.slice(6) || "/";
   const navigate = useNavigate();
@@ -48,13 +48,9 @@ const [loading, setLoading] = useState<boolean>(false);
     navigate(redirectUrl, { replace: true });
   }
 }, [auth, navigate, redirectUrl]);
-  useEffect(() => {
-    clearError();
-  }, []);
+ 
 
-  useEffect(() => {
-    setLoginError(error);
-  }, [error]);
+
 
   /*
   form validation schema
@@ -70,31 +66,23 @@ const [loading, setLoading] = useState<boolean>(false);
   handle form submission
   */
   const onSubmit = async (formData: UserData) => {
-    try {
-      setLoginError(null);
-       setLoading(true);
-    
+     setLoading(true);
+    setError(null);
     
     try {
-      const response = await api.create('/login/',  formData);
+      const response = await api.create('/login/', formData   );
       
       if (response.data && response.data.user) {
         const userData = response.data.user;
-        api.setLoggedInUser(userData);
-        setAuthorization(userData.token);
-        resetAuth(userData);
+        login(userData);
       } else {
         throw new Error('Invalid response format');
       }
     } catch (err: any) {
-      setLoginError(err.message || 'Login failed');
+      setError(err.message || 'Login failed');
       throw err;
     } finally {
       setLoading(false);
-    }
-      await login(formData.username, formData.password);
-    } catch (err: any) {
-      setLoginError(err.message || "Login failed");
     }
   };
 
@@ -108,9 +96,9 @@ const [loading, setLoading] = useState<boolean>(false);
         )}
         bottomLinks={<BottomLink />}
       >
-        {(loginError) && (
+        {(error) && (
           <Alert variant="danger" className="my-2">
-            {loginError}
+            {error}
           </Alert>
         )}
 

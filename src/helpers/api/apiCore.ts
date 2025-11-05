@@ -41,7 +41,7 @@ axios.interceptors.response.use(
   }
 );
 
-const AUTH_SESSION_KEY = "ubold_user";
+
 
 /**
  * Sets the default authorization
@@ -53,7 +53,7 @@ const setAuthorization = (token: string | null) => {
 };
 
 const getUserFromCookie = () => {
-  const user = sessionStorage.getItem(AUTH_SESSION_KEY);
+  const user = sessionStorage.getItem("pcc_user");
   return user ? (typeof user == "object" ? user : JSON.parse(user)) : null;
 };
 
@@ -185,9 +185,9 @@ class APICore {
 
   setLoggedInUser = (session: any) => {
     if (session)
-      sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
+      sessionStorage.setItem("pcc_user", JSON.stringify(session));
     else {
-      sessionStorage.removeItem(AUTH_SESSION_KEY);
+      sessionStorage.removeItem("pcc_user");
     }
   };
 
@@ -199,7 +199,7 @@ class APICore {
   };
 
   setUserInSession = (modifiedUser: any) => {
-    let userInfo = sessionStorage.getItem(AUTH_SESSION_KEY);
+    let userInfo = sessionStorage.getItem("pcc_user");
     if (userInfo) {
       const userData = JSON.parse(userInfo);
       this.setLoggedInUser({ ...userData, ...modifiedUser });
@@ -218,4 +218,39 @@ if (user) {
   }
 }
 
+
+const AUTH_SESSION_KEY = "pcc_user";
+const AUTH_BOOT_KEY = "pcc_user_bootstrap";
+
+const getUserFromSession = () => {
+  const raw = sessionStorage.getItem(AUTH_SESSION_KEY);
+  if (!raw) return null;
+  try { return JSON.parse(raw); } catch { return null; }
+};
+
+const getUserFromBootstrap = () => {
+  const raw = localStorage.getItem(AUTH_BOOT_KEY);
+  if (!raw) return null;
+  try {
+    const { user, exp } = JSON.parse(raw);
+    if (!user || !exp || Date.now() > exp) {
+      localStorage.removeItem(AUTH_BOOT_KEY);
+      return null;
+    }
+    // on ne déplace pas ici (l’AuthProvider le fera),
+    // mais on peut déjà donner le token à axios
+    return user;
+  } catch {
+    localStorage.removeItem(AUTH_BOOT_KEY);
+    return null;
+  }
+};
+
+// Au chargement du module, tenter d'initialiser Authorization:
+(() => {
+  const sessionUser = getUserFromSession();
+  const bootUser = !sessionUser ? getUserFromBootstrap() : null;
+  const user = sessionUser || bootUser;
+  if (user?.token) setAuthorization(user.token);
+})();
 export { APICore, setAuthorization };

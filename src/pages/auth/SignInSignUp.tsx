@@ -1,18 +1,17 @@
-import React, { useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Row, Col, Button, Alert } from "react-bootstrap";
 import { Navigate, Link } from "react-router-dom";
 import * as yup from "yup";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useTranslation } from "react-i18next";
-// Supprimer les imports Redux
-// import { useSelector, useDispatch } from "react-redux";
 
-// Remplacer par le contexte d'authentification
+// Context
 import { useAuth } from "../../helpers/AuthContext";
 
 // components
 import { VerticalForm, FormInput } from "../../components/";
 import AuthLayout from "./AuthLayout";
+import { APICore } from '../../helpers/api/apiCore';
 
 interface UserData {
   username: string;
@@ -24,21 +23,14 @@ interface UserData {
 
 const SignInSignUp = () => {
   const { t } = useTranslation();
+  const { auth, login } = useAuth();
+  const [loginLoading, setLoginLoading] = useState<boolean>(false);
+  const [registerLoading, setRegisterLoading] = useState<boolean>(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [registerError, setRegisterError] = useState<string | null>(null);
+  const [registered, setRegistered] = useState<boolean>(false);
   
-  // Remplacer Redux par le contexte Auth
-  const { 
-    auth, 
-    loading, 
-    error, 
-    userSignUp, 
-    login, 
-    signupUser, 
-    resetAuth 
-  } = useAuth();
-
-  useEffect(() => {
-    resetAuth();
-  }, [resetAuth]);
+  const api = new APICore();
 
   /*
     form validation schema
@@ -62,30 +54,61 @@ const SignInSignUp = () => {
   );
 
   /*
-    handle form submission
+    handle form submission for login
     */
   const onSubmit = async (formData: UserData) => {
+    setLoginLoading(true);
+    setLoginError(null);
+    
     try {
-      await login(formData.username, formData.loginpassword);
-    } catch (err) {
-      // L'erreur est déjà gérée dans le contexte
-      console.error("Login error:", err);
+      const response = await api.create('/login/', {
+        username: formData.username,
+        password: formData.loginpassword
+      });
+      
+      if (response.data && response.data.user) {
+        const userData = response.data.user;
+        login(userData);
+      } else {
+        throw new Error('Invalid response format');
+      }
+    } catch (err: any) {
+      setLoginError(err.message || 'Login failed');
+    } finally {
+      setLoginLoading(false);
     }
   };
 
+  /*
+    handle form submission for registration
+    */
   const onSignUp = async (formData: UserData) => {
+    setRegisterLoading(true);
+    setRegisterError(null);
+
     try {
-      await signupUser(formData.fullname, formData.email, formData.password);
-    } catch (err) {
-      // L'erreur est déjà gérée dans le contexte
-      console.error("Signup error:", err);
+      const response = await api.create('/register/', {
+        fullname: formData.fullname,
+        email: formData.email,
+        password: formData.password
+      });
+      
+      if (response.data && response.data.success) {
+        setRegistered(true);
+      } else {
+        throw new Error(response.data?.message || 'Registration failed');
+      }
+    } catch (err: any) {
+      setRegisterError(err.message || 'Registration failed');
+    } finally {
+      setRegisterLoading(false);
     }
   };
 
   return (
     <>
-      {auth ? <Navigate to="/"></Navigate> : null}
-      {userSignUp ? <Navigate to={"/auth/confirm"}></Navigate> : null}
+      {auth && <Navigate to="/" replace />}
+      {registered && <Navigate to={"/auth/confirm"} replace />}
 
       <AuthLayout isCombineForm={true}>
         <Row>
@@ -95,9 +118,9 @@ const SignInSignUp = () => {
               <p className="text-muted mb-4">
                 {t("Enter your email address and password to access account.")}
               </p>
-              {error && (
+              {loginError && (
                 <Alert variant="danger" className="my-2">
-                  {error}
+                  {loginError}
                 </Alert>
               )}
               <VerticalForm<UserData>
@@ -132,9 +155,9 @@ const SignInSignUp = () => {
                     variant="primary"
                     type="submit"
                     className="btn btn-primary btn-sm float-sm-end"
-                    disabled={loading}
+                    disabled={loginLoading}
                   >
-                    {t("Log In")}
+                    {loginLoading ? t("Logging in...") : t("Log In")}
                   </Button>
                   <FormInput
                     label="Remember me"
@@ -155,6 +178,12 @@ const SignInSignUp = () => {
                   "Don't have an account? Create your account, it takes less than a minute"
                 )}
               </p>
+
+              {registerError && (
+                <Alert variant="danger" className="my-2">
+                  {registerError}
+                </Alert>
+              )}
 
               <VerticalForm
                 onSubmit={onSignUp}
@@ -188,9 +217,9 @@ const SignInSignUp = () => {
                     variant="success"
                     type="submit"
                     className="btn btn-success btn-sm float-sm-end"
-                    disabled={loading}
+                    disabled={registerLoading}
                   >
-                    {t("Sign Up")}
+                    {registerLoading ? t("Registering...") : t("Sign Up")}
                   </Button>
                   <FormInput
                     label={t("I accept Terms and Conditions")}

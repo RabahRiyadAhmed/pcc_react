@@ -1,18 +1,15 @@
 // pages/auth/ForgetPassword.tsx
-import React, { useEffect } from "react";
+import React, { useState } from "react";
 import { Button, Alert, Row, Col } from "react-bootstrap";
 import { Link } from "react-router-dom";
 import * as yup from "yup";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useTranslation } from "react-i18next";
 
-// Utiliser le contexte au lieu de Redux
-import { useAuth } from "../../helpers/AuthContext";
-
 // components
 import { VerticalForm, FormInput } from "../../components/";
-
 import AuthLayout from "./AuthLayout";
+import { APICore } from "../../helpers/api/apiCore";
 
 interface UserData {
   username: string;
@@ -38,11 +35,11 @@ const BottomLink = () => {
 
 const ForgetPassword = () => {
   const { t } = useTranslation();
-  const { resetAuth, forgotPassword, loading, passwordReset, resetPasswordSuccess, error } = useAuth();
-
-  useEffect(() => {
-    resetAuth();
-  }, [resetAuth]);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+  
+  const api = new APICore();
 
   /*
    * form validation schema
@@ -56,8 +53,27 @@ const ForgetPassword = () => {
   /*
    * handle form submission
    */
-  const onSubmit = (formData: UserData) => {
-    forgotPassword(formData["username"]);
+  const onSubmit = async (formData: UserData) => {
+    setLoading(true);
+    setError(null);
+    setSuccess(null);
+
+    try {
+      // Appel API pour la réinitialisation du mot de passe
+      const response = await api.create('/forgot-password/', {
+        username: formData.username
+      });
+      
+      if (response.data && response.data.success) {
+        setSuccess(response.data.message || "Password reset instructions have been sent to your email.");
+      } else {
+        throw new Error(response.data?.message || 'Password reset failed');
+      }
+    } catch (err: any) {
+      setError(err.message || 'Password reset failed');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -68,8 +84,8 @@ const ForgetPassword = () => {
         )}
         bottomLinks={<BottomLink />}
       >
-        {resetPasswordSuccess && (
-          <Alert variant="success">{resetPasswordSuccess.message}</Alert>
+        {success && (
+          <Alert variant="success">{success}</Alert>
         )}
 
         {error && (
@@ -78,7 +94,7 @@ const ForgetPassword = () => {
           </Alert>
         )}
 
-        {!passwordReset && (
+        {!success && (
           <VerticalForm onSubmit={onSubmit} resolver={schemaResolver}>
             <FormInput
               label={t("Username")}
@@ -90,7 +106,7 @@ const ForgetPassword = () => {
 
             <div className="d-grid text-center">
               <Button variant="primary" type="submit" disabled={loading}>
-                {t("Reset Password")}
+                {loading ? t("Sending...") : t("Reset Password")}
               </Button>
             </div>
           </VerticalForm>
