@@ -41,12 +41,23 @@ const LanguageDropdown: React.FC = () => {
   const [selectedLang, setSelectedLang] = useState<Language>(Languages[0]);
   const [currentDir, setCurrentDir] = useState<"ltr" | "rtl">("ltr");
 
-  useEffect(() => {
-    const savedLang = localStorage.getItem("language") || "en";
-    const lang = Languages.find((l) => l.lang === savedLang) || Languages[0];
-    setSelectedLang(lang);
-    applyLanguageSettings(lang);
-  }, [i18n]);
+useEffect(() => {
+  // Cherche d'abord la langue sauvegardée dans localStorage
+  let savedLang = localStorage.getItem("language");
+
+  // Sinon détecte la langue du navigateur
+  if (!savedLang) {
+    const browserLang = navigator.language.split("-")[0]; // "fr-FR" -> "fr"
+    const systemLang = Languages.find((l) => l.lang === browserLang);
+    savedLang = systemLang ? systemLang.lang : "en"; // fallback
+    localStorage.setItem("language", savedLang);
+  }
+
+  // Trouve la config correspondante dans ton tableau
+  const lang = Languages.find((l) => l.lang === savedLang) || Languages[0];
+  setSelectedLang(lang);
+  applyLanguageSettings(lang);
+}, [i18n]);
 
   const applyLanguageSettings = (lang: Language) => {
     // Set HTML direction and language

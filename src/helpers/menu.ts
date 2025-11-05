@@ -81,16 +81,16 @@ export interface MenuItemTypes {
 
 const HORIZONTAL_MENU_ITEMS: MenuItemTypes[] = [
   {
-    key: "dashboard",
+    key: "home",
     icon: "home",
-    label: "Dashboard",
+    label: "Home",
     isTitle: true,
     children: [
       {
-        key: "ds-dashboard-1",
-        label: "Dashboard 1",
-        url: "/dashboard-1",
-        parentKey: "dashboard",
+        key: "home-h1",
+        label: "Home",
+        url: "/home",
+        parentKey: "hole",
       },
       
     ],
@@ -223,9 +223,9 @@ const TWO_COl_MENU_ITEMS: MenuItemTypes[] = [
     isTitle: true,
     children: [
       {
-        key: "ds-dashboard-1",
+        key: "ds-home",
         label: "Dashboard 1",
-        url: "/dashboard-1",
+        url: "/home",
         parentKey: "dashboard",
       },
       {

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useLayout } from "../../helpers/LayoutContext";
 import { LayoutColor } from "../../constants/layout";
 import LanguageDropdown from "../../components/LanguageDropdown";
+import ThemeToggle from "../../components/ThemeToggle";
 import LogoDark from "../../assets/images/simple-logo.png";
 import LogoLight from "../../assets/images/simple-logo.png";
 
@@ -55,13 +56,7 @@ const AuthLayout = ({
                   <div className="text-center w-75 m-auto">
                      <div className="d-flex justify-content-between align-items-center mb-3">
                   <LanguageDropdown />
-                  <Button
-                    variant={isDarkMode ? "outline-light" : "outline-dark"}
-                    size="sm"
-                    onClick={toggleTheme}
-                  >
-                    {isDarkMode ? "☀️" : "🌙"}
-                  </Button>
+                  <ThemeToggle />
                 </div>
                     <div className="auth-brand">
                       <Link to="/" className="logo logo-dark text-center">

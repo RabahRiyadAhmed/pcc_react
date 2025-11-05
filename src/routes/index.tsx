@@ -55,11 +55,11 @@ const dashboardRoutes: RoutesProps = {
     {
       path: "/",
       name: "Root",
-      element: <Navigate to="/dashboard-1" />,
+      element: <Navigate to="/home" />,
       route: PrivateRoute,
     },
     {
-      path: "/dashboard-1",
+      path: "/home",
       name: "Dashboard 1",
       element: <Dashboard1 />,
       route: PrivateRoute,

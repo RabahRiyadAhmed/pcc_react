@@ -2,9 +2,8 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { useLayout } from "../helpers/LayoutContext";
 import { LayoutTypes, SideBarTypes } from "../constants/layout";
-import TopbarSearch from "../components/TopbarSearch";
 import MaximizeScreen from "../components/MaximizeScreen";
-import AppsDropdown from "../components/AppsDropdown/";
+import ThemeToggle from "../components/ThemeToggle";
 import LanguageDropdown from "../components/LanguageDropdown";
 import NotificationDropdown from "../components/NotificationDropdown";
 import ProfileDropdown from "../components/ProfileDropdown";
@@ -308,28 +307,22 @@ const Topbar = ({
               <i className="mdi mdi-menu" />
             </button>
 
-            <div className="dropdown d-none d-xl-block">
-              <CreateNew otherOptions={otherOptions} />
-            </div>
-
-            <div className="dropdown dropdown-mega d-none d-xl-block">
-              <MegaMenu subMenus={MegaMenuOptions} />
-            </div>
+            
           </div>
 
           <ul className="topbar-menu d-flex align-items-center">
-            <li className="app-search dropdown d-none d-lg-block">
-              <TopbarSearch items={SearchResults} />
-            </li>
+           
             <li className="dropdown d-none d-lg-inline-block">
               <MaximizeScreen />
             </li>
-            <li className="dropdown d-none d-lg-inline-block topbar-dropdown">
-              <AppsDropdown />
-            </li>
+            
             <li className="dropdown d-none d-lg-inline-block topbar-dropdown">
               <LanguageDropdown />
             </li>
+            <li className="dropdown d-none d-lg-inline-block topbar-dropdown">
+              <ThemeToggle />
+            </li>
+            
             <li className="dropdown notification-list">
               <NotificationDropdown notifications={Notifications} />
             </li>

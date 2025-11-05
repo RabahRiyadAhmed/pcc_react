@@ -7,13 +7,13 @@ const Root = () => {
   // const api = new APICore();
 
   const getRootUrl = () => {
-    let url: string = "/dashboard-1";
+    let url: string = "/home";
 
     // // check if user logged in or not and return url accordingly
     // if (api.isUserAuthenticated() === false) {
     //     url = 'landing';
     // } else {
-    //     url = 'dashboard-1';
+    //     url = 'home';
     // }
     return url;
   };
